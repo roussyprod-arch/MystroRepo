@@ -1,0 +1,12 @@
+version: '3.9'
+services:
+  groq:
+    build: .
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env
+    volumes:
+      - .:/app
+    command: ["python", "-m", "groq_orchestrator.api_server"]
+    restart: unless-stopped

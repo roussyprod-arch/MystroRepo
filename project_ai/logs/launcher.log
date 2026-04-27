@@ -1,0 +1,18 @@
+2026-04-27 16:26:32,088 INFO Launcher started. project_root=C:\project_ai
+2026-04-27 16:26:32,089 INFO Launching: C:\Users\rouss\AppData\Local\Python\pythoncore-3.14-64\python.exe -m groq_orchestrator.api_server
+2026-04-27 16:26:32,131 INFO Launcher exited with code 1
+2026-04-27 16:55:40,712 INFO Launcher started. project_root=C:\project_ai
+2026-04-27 16:55:40,713 INFO Launching: C:\Users\rouss\AppData\Local\Python\pythoncore-3.14-64\python.exe -m groq_orchestrator.api_server
+2026-04-27 16:55:40,756 INFO Launcher exited with code 1
+2026-04-27 16:55:52,044 INFO Launcher started. project_root=C:\project_ai
+2026-04-27 16:55:52,045 INFO Launching: C:\Users\rouss\AppData\Local\Python\pythoncore-3.14-64\python.exe -m groq_orchestrator.api_server
+2026-04-27 16:55:52,089 INFO Launcher exited with code 1
+2026-04-27 16:55:53,554 INFO Launcher started. project_root=C:\project_ai
+2026-04-27 16:55:53,555 INFO Launching: C:\Users\rouss\AppData\Local\Python\pythoncore-3.14-64\python.exe -m groq_orchestrator.api_server
+2026-04-27 16:55:53,598 INFO Launcher exited with code 1
+2026-04-27 16:56:30,516 INFO Launcher started. project_root=C:\project_ai
+2026-04-27 16:56:30,517 INFO Launching: C:\Users\rouss\AppData\Local\Python\pythoncore-3.14-64\python.exe -m groq_orchestrator.api_server
+2026-04-27 16:56:30,560 INFO Launcher exited with code 1
+2026-04-27 16:56:35,661 INFO Launcher started. project_root=C:\project_ai
+2026-04-27 16:56:35,662 INFO Launching: C:\Users\rouss\AppData\Local\Python\pythoncore-3.14-64\python.exe -m groq_orchestrator.api_server
+2026-04-27 16:56:35,704 INFO Launcher exited with code 1

@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Groq Orchestrator - Chat</title>
+    <style>
+      :root{ --bg: #0b1020; --card: #141a2b; --text: #e9e9f1; --muted:#aab3c5; --accent:#7c5cff; }
+      * { box-sizing: border-box; }
+      body { font-family: Inter, system-ui, -apple-system, Arial; margin: 0; background: #0b1020; color: var(--text); }
+      .wrap { max-width: 1200px; margin: 0 auto; padding: 20px; }
+      header.top { display:flex; align-items:center; gap:12px; padding: 12px 0; border-bottom: 1px solid #2b2b2b; }
+      .chip { display:inline-block; padding: 6px 10px; border-radius: 999px; background:#2b2b2b; color:#fff; font-size:12px; }
+      h1 { font-size: 1.4rem; margin: 0; }
+      .controls.card { background:#0e1220; padding:12px; border-radius:12px; border:1px solid #2b2b2b; margin: 12px 0; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+      #workdir { padding:8px; border-radius:6px; border:1px solid #333; width: min(420px, 60%); }
+      #status-chip { padding: 4px 8px; border-radius: 999px; }
+      .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 12px; }
+      .card { background: var(--card); border-radius: 12px; padding: 12px; border: 1px solid #2b2b2b; box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+      .card h3 { margin: 0 0 6px 0; font-size: 1rem; }
+      .card p { color: var(--text); margin: 0; font-size: 0.92rem; }
+      #prompt { width: 100%; height: 120px; padding: 12px; border-radius: 8px; border:1px solid #333; background:#0b1524; color:#e6e6f1; }
+      #send { padding: 10px 14px; border-radius: 8px; border: none; background: var(--accent); color: white; cursor: pointer; }
+      @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <span class="chip">Groq</span>
+        <h1>Orchestrateur Local – UI enrichie</h1>
+      </header>
+      <section class="controls card" aria-label="Contrôles">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <label for="workdir" style="white-space:nowrap">Workspace:</label>
+          <input id="workdir" placeholder="Chemin du workspace" />
+          <span class="chip" id="status-chip" title="statut">idle</span>
+        </div>
+      </section>
+      <section id="results" class="grid" aria-label="Résultats des agents"></section>
+      <section class="card" style="margin-top:16px; padding:16px; background:#0b1020; border:1px solid #2b2b2b; border-radius:12px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;">
+          <textarea id="prompt" placeholder="Entrez votre demande..." style="flex:1 1 auto; min-height:120px;"></textarea>
+          <button id="send" style="width:120px; align-self:flex-start;">Envoyer</button>
+        </div>
+        <div id="hint" style="color:#bbb; margin-top:8px; font-size:12px;">
+          Astuce: vous pouvez préciser le workspace et laisser les résultats s’agréger ci-dessous.
+        </div>
+      </section>
+    </div>
+    <script>
+      const resultsEl = document.getElementById('results');
+      const promptEl = document.getElementById('prompt');
+      const workdirEl = document.getElementById('workdir');
+      const statusChip = document.getElementById('status-chip');
+      if (!workdirEl.value) workdirEl.value = '';
+
+      function clearResults() { resultsEl.innerHTML = ''; }
+      function formatDuration(s) { if (typeof s !== 'number') return ''; return s < 1 ? (s*1000).toFixed(0)+' ms' : s.toFixed(3)+' s'; }
+      function createAgentCard(name, text, duration) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        const dur = duration != null ? `<span class="chip" title="durée">${formatDuration(duration)}</span>` : '';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+            <strong>${name}</strong>${dur}
+            <button class="copy" data-target="${name}-resp">Copier</button>
+          </div>
+          <div id="${name}-resp" style="margin-top:6px; white-space:pre-wrap; line-height:1.4;">${text}</div>
+        `;
+        const copyBtn = card.querySelector('.copy');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(text); copyBtn.textContent='Copié'; setTimeout(()=>copyBtn.textContent='Copier',1000); } catch {}
+          });
+        }
+        return card;
+      }
+      function createSynthesisCard(text) {
+        const card = document.createElement('div');
+        card.className = 'card synthesis-card';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>Synthesis</strong>
+            <button class="copy" data-target="synthesis-text">Copier</button>
+          </div>
+          <div id="synthesis-text" style="margin-top:6px; white-space:pre-wrap; line-height:1.4;">${text}</div>
+        `;
+        const copyBtn = card.querySelector('.copy');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(text); copyBtn.textContent='Copié'; setTimeout(()=>copyBtn.textContent='Copier',1000); } catch {}
+          });
+        }
+        return card;
+      }
+      async function renderResults(data) {
+        clearResults();
+        const perAgent = data.per_agent || {};
+        const entries = Object.entries(perAgent).sort(([a],[b]) => a.localeCompare(b));
+        entries.forEach(([name, text]) => {
+          const duration = data.durations?.[name];
+          resultsEl.appendChild(createAgentCard(name, text, duration));
+        });
+        if (data.synthesis) {
+          resultsEl.appendChild(createSynthesisCard(data.synthesis));
+        }
+      }
+      async function run() {
+        const prompt = promptEl.value.trim();
+        if (!prompt) return;
+        promptEl.value = '';
+        statusChip.textContent = 'loading';
+        statusChip.style.background = '#f59e0b';
+        try {
+          const res = await fetch('/api/v1/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: prompt, workdir: workdirEl.value }),
+          });
+          const data = await res.json();
+          renderResults(data);
+          statusChip.textContent = 'idle';
+          statusChip.style.background = '#10b981';
+        } catch (e) {
+          clearResults();
+          const err = document.createElement('div');
+          err.className = 'card';
+          err.innerHTML = `<strong>system</strong><p>Error contacting backend: ${String(e)}</p>`;
+          resultsEl.appendChild(err);
+          statusChip.textContent = 'idle';
+          statusChip.style.background = '#ef4444';
+        }
+      }
+      document.getElementById('send').onclick = run;
+      document.getElementById('prompt').addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'enter') { run(); }
+      });
+    </script>
+  </body>
+  </html>
